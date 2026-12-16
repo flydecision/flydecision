@@ -555,7 +555,7 @@ function cargarDatosAccesoPie() {
         if (guardado && guardado.despegues) window.datosAccesoPie = guardado.despegues;
     } catch (e) { /* caché corrupta: se ignora */ }
     const hora = new Date().toISOString().slice(0, 13);
-    fetchConTimeout(`https://flydecision.com/acceso-pie.json?d=${hora}`, {}, TIMEOUT_DESCARGA_DATOS_MS)
+    fetchConTimeout(`https://flydecision.com/acceso-pie.json?d=${hora}`, {}, 25000)
         .then(res => {
             if (!res.ok) throw new Error(`⚠️ Error al cargar acceso-pie.json (HTTP ${res.status})`);
             return res.json();
@@ -571,7 +571,10 @@ function cargarDatosAccesoPie() {
                 if (typeof window.sincronizarFiltroDistanciaMapa === 'function') window.sincronizarFiltroDistanciaMapa();
             }
         })
-        .catch(error => registrarError('carga', error, 'acceso-pie'));
+        .catch(error => {
+            // Si ya hay una copia guardada, la usuaria no nota nada: solo apuntamos el fallo cuando no hay datos
+            if (Object.keys(window.datosAccesoPie || {}).length === 0) registrarError('carga', error, 'acceso-pie');
+        });
 }
 window.addEventListener('DOMContentLoaded', cargarDatosAccesoPie);
 
@@ -15806,6 +15809,7 @@ function colocarBtnVolverBajoDespegue() {
 }
 
 function inicializarMapaLeaflet() {
+    if (typeof MAP_API_KEYS === 'undefined') { registrarError('carga', 'config.js no cargó', 'config.js'); window.MAP_API_KEYS = {}; }
 
     // 🪂 Todos los popups del mapa (despegues, balizas, clusters, notas, AESA...) usan el ajuste mínimo
     // en vez del autoPan de Leaflet. Leaflet llama a _adjustPan al abrir el popup y cada vez que cambia su contenido.
@@ -17211,6 +17215,7 @@ function inicializarMapaLeaflet() {
                     
                     const lat = parseFloat(row.Latitud);
                     const lon = parseFloat(row.Longitud);
+                    if (isNaN(lat) || isNaN(lon)) return; // Fila sin coordenadas válidas: se salta para no romper todos los marcadores
                     const altitud = row.Altitud || '';	
                     const regionRaw = row.Región || ''; 
                     const provincia = row.Provincia || '';
