@@ -128,7 +128,7 @@ let chkMostrarCizalladura = localStorage.getItem("METEO_CHECKBOX_MOSTRAR_CIZALLA
 // ECMWF
 const chkMostrarPrecipitacion = true; // Siempre activo
 let chkMostrarProbPrecipitacion = localStorage.getItem("METEO_CHECKBOX_MOSTRAR_PROB_PRECIPITACION") !== "false";
-let chkMostrarBaseNube = localStorage.getItem("METEO_CHECKBOX_MOSTRAR_BASE_NUBE") === "true"; // 🌤️ Cúmulos de buen tiempo (bloque XC): desactivada por defecto
+let chkMostrarBaseNube = localStorage.getItem("METEO_CHECKBOX_MOSTRAR_BASE_NUBE") === "true"; // 🌤️ Cúmulos (bloque XC): desactivada por defecto
 let chkMostrarBaseNubeHumedad = localStorage.getItem("METEO_CHECKBOX_MOSTRAR_BASE_NUBE_HUMEDAD") !== "false"; // ☁️ Base de nubes ICON-EU (humedad por niveles), true por defecto
 let chkMostrarTemperatura = localStorage.getItem("METEO_CHECKBOX_MOSTRAR_TEMPERATURA") !== "false";
 let chkMostrarXC = localStorage.getItem("METEO_CHECKBOX_MOSTRAR_XC") !== "false"; // true por defecto
@@ -4255,14 +4255,16 @@ const MARGEN_BASE_NUBE_NARANJA = 300; // m por encima del despegue por debajo de
 const MARGEN_RANGO_BASE_NUBE_ABAJO = 100;  // m por debajo del valor estimado en el globo de «Base de nube»
 const MARGEN_RANGO_BASE_NUBE_ARRIBA = 400; // m por encima: el estudio frente al METAR (nov 2026) da la base real de media ~150 m más alta y con errores de ~300 m
 const HORA_INICIO_BASE_NUBE_LEJANA = 72;   // índice de hora (desde las 00:00 UTC de hoy) a partir del cual ICON-EU (días 4 y 5) va en cursiva y con aviso
-const MARGEN_TERMICA_AZUL = 200;       // m: margen entre la cima de la capa límite y la base convectiva teórica para los cúmulos de buen tiempo
-const BONUS_XC_CUMULOS_PROBABLES = 10;  // puntos XC (sobre 100) en horas con cúmulos de buen tiempo probables
+const MARGEN_TERMICA_AZUL = 200;       // m: margen entre la cima de la capa límite y la base convectiva teórica para los cúmulos
+const NUBOSIDAD_MAX_CUMULOS = 60;      // % de nubosidad total ECMWF a partir del cual no se marcan cúmulos (cielo cubierto: no son de térmica)
+const BONUS_XC_CUMULOS_PROBABLES = 10;  // puntos XC (sobre 100) en horas con cúmulos probables
 const BONUS_XC_CUMULOS_DUDOSOS = 5;     // puntos XC en horas con posibilidad de algún cúmulo aislado
 
-// 🌤️ Cúmulos de buen tiempo (Cumulus humilis): compara la cima de la capa límite (cota + BLH al 100 %, no el techo útil ×0,85)
+// 🌤️ Cúmulos: compara la cima de la capa límite (cota + BLH al 100 %, no el techo útil ×0,85)
 // con la base convectiva teórica (altitud del despegue + (T − Td) × 125). Devuelve null sin datos, o
-// { estado: 'azul' (> margen por debajo) | 'justo' (± margen) | 'cumulos' (> margen por encima), baseMsl, cimaMsl, techoUtilMsl }
-function estadoCumulosBuenTiempo(hourlyEcmwf, idxE, altitudDespegue, elevacionModelo) {
+// { estado: 'cubierto' (lluvia, nubosidad total ≥ NUBOSIDAD_MAX_CUMULOS o despegue dentro de la nube según baseNube) |
+//   'azul' (> margen por debajo) | 'justo' (± margen) | 'cumulos' (> margen por encima), baseMsl, cimaMsl, techoUtilMsl, lluvia, nubes }
+function estadoCumulosBuenTiempo(hourlyEcmwf, idxE, altitudDespegue, elevacionModelo, baseNube = null) {
     if (!hourlyEcmwf || idxE === undefined) return null;
     const temp = hourlyEcmwf.temperature_2m ? hourlyEcmwf.temperature_2m[idxE] : null;
     const rocio = hourlyEcmwf.dew_point_2m ? hourlyEcmwf.dew_point_2m[idxE] : null;
@@ -4271,8 +4273,14 @@ function estadoCumulosBuenTiempo(hourlyEcmwf, idxE, altitudDespegue, elevacionMo
     const baseMsl = Number(altitudDespegue || 0) + Math.max(0, Math.round((Number(temp) - Number(rocio)) * 125));
     const cimaMsl = Math.round(Number(elevacionModelo || 0) + Number(blh));
     const techoUtilMsl = Math.round(Number(elevacionModelo || 0) + Number(blh) * RATIO_TECHO_UTIL); // el de la fila Techo
-    const estado = (cimaMsl < baseMsl - MARGEN_TERMICA_AZUL) ? 'azul' : (cimaMsl <= baseMsl + MARGEN_TERMICA_AZUL ? 'justo' : 'cumulos');
-    return { estado, baseMsl, cimaMsl, techoUtilMsl };
+    let estado = (cimaMsl < baseMsl - MARGEN_TERMICA_AZUL) ? 'azul' : (cimaMsl <= baseMsl + MARGEN_TERMICA_AZUL ? 'justo' : 'cumulos');
+    // Con lluvia, cielo cubierto o el despegue dentro de la nube, la capa límite alta es mezcla mecánica (viento, frente)
+    // y la nube prevista es estrato/nimboestrato, no cúmulo de térmica
+    const lluvia = hourlyEcmwf.precipitation ? hourlyEcmwf.precipitation[idxE] : null;
+    const nubes = hourlyEcmwf.cloud_cover ? hourlyEcmwf.cloud_cover[idxE] : null;
+    if ((lluvia != null && Number(lluvia) > 0) || (nubes != null && Number(nubes) >= NUBOSIDAD_MAX_CUMULOS)
+        || nubeEnDespegue(baseNube, Number(altitudDespegue || 0))) estado = 'cubierto';
+    return { estado, baseMsl, cimaMsl, techoUtilMsl, lluvia, nubes };
 }
 
 // Base de nube por hora: ICON-EU (meteo-datos.json, días 1 a 5; el día 5 va a continuación de las horas del viento)
@@ -5470,8 +5478,8 @@ function calcularPuntuacionesDespegue(despegueObj, hourlyData, hourlyEcmwf, indi
 
                 ptsXC_hora = ptsTecho + ptsCape + ptsCin;
 
-                // 🌤️ Bonus por cúmulos de buen tiempo (marcan las térmicas), con tope en 100
-                const cumulos = estadoCumulosBuenTiempo(hourlyEcmwf, idxE, despegueObj.Altitud, despegueObj.Altitud);
+                // 🌤️ Bonus por cúmulos (marcan las térmicas), con tope en 100
+                const cumulos = estadoCumulosBuenTiempo(hourlyEcmwf, idxE, despegueObj.Altitud, despegueObj.Altitud, obtenerBaseNubeHumedad(hourlyData, i, hourlyEcmwf, idxE));
                 if (cumulos && cumulos.estado === 'cumulos') ptsXC_hora = Math.min(100, ptsXC_hora + BONUS_XC_CUMULOS_PROBABLES);
                 else if (cumulos && cumulos.estado === 'justo') ptsXC_hora = Math.min(100, ptsXC_hora + BONUS_XC_CUMULOS_DUDOSOS);
             }
@@ -8611,9 +8619,15 @@ async function construir_tabla(forzarRecarga = false, silencioso = false, skipMa
                             }
                         );
 
-                        // Cu: cúmulos de buen tiempo, sin cifras. Blanca = térmica azul; verde = posible cúmulo aislado; verde con «Cu» = cúmulos probables
+                        // Cu: cúmulos, sin cifras. Blanca = térmica azul o cielo cubierto/lluvia; verde = posible cúmulo aislado; verde con «Cu» = cúmulos probables
                         const kmTxt = (m) => { const v = (m / 1000).toFixed(1); return v === "0.0" ? "0" : v; };
-                        const cumulosHora = (idxE) => estadoCumulosBuenTiempo(hourlyEcmwf, idxE, d.Altitud, elevacionModeloECMWF);
+                        // Base de nube (ICON-EU/ECMWF) por índice ECMWF, para no marcar cúmulos con el despegue dentro de la nube
+                        const baseNubeCuPorIdxE = new Map();
+                        for (let i = indiceInicioRangoHorario; i <= limiteFin; i++) {
+                            const idxE = ecmwfTimeMap.get(horas[i]);
+                            if (idxE !== undefined) baseNubeCuPorIdxE.set(idxE, obtenerBaseNubeHumedad(hourlyData, i, hourlyEcmwf, idxE));
+                        }
+                        const cumulosHora = (idxE) => estadoCumulosBuenTiempo(hourlyEcmwf, idxE, d.Altitud, elevacionModeloECMWF, baseNubeCuPorIdxE.has(idxE) ? baseNubeCuPorIdxE.get(idxE) : null);
 
                         renderEcmwfData(filaBaseNube, hourlyEcmwf.temperature_2m,
                             (temp, idxE) => {
@@ -8623,19 +8637,22 @@ async function construir_tabla(forzarRecarga = false, silencioso = false, skipMa
                             "12px",
                             (temp, idxE) => {
                                 const c = cumulosHora(idxE);
-                                return (c && c.estado !== 'azul') ? "fondo-verde" : "";
+                                return (c && (c.estado === 'justo' || c.estado === 'cumulos')) ? "fondo-verde" : "";
                             },
                             "0px",
                             (temp, idxE) => {
                                 const c = cumulosHora(idxE);
                                 if (!c) return "";
                                 const params = { cima_km: kmTxt(c.cimaMsl), techo_km: kmTxt(c.techoUtilMsl), base_km: kmTxt(c.baseMsl) };
+                                if (c.estado === 'cubierto') return t('tabla.tooltips.baseNubeCubierto', {
+                                    lluvia: c.lluvia == null ? "-" : Number(c.lluvia).toFixed(1), nubes: c.nubes == null ? "-" : Math.round(Number(c.nubes)),
+                                    defaultValue: '<b>Sin cúmulos: hay lluvia, cielo muy nuboso o nube en el despegue.</b>' });
                                 if (c.estado === 'azul') return t('tabla.tooltips.baseNubeTermicaAzul', { ...params,
-                                    defaultValue: '<b>Sin cúmulos de buen tiempo. Térmicas azules.</b>' });
+                                    defaultValue: '<b>Sin cúmulos. Térmicas azules.</b>' });
                                 if (c.estado === 'justo') return t('tabla.tooltips.baseNubeCasoJusto', { ...params,
-                                    defaultValue: '<b>Posibilidad de algún cúmulo de buen tiempo aislado.</b>' });
+                                    defaultValue: '<b>Posibilidad de algún cúmulo aislado.</b>' });
                                 return t('tabla.tooltips.baseNubeCumulosProbables', { ...params,
-                                    defaultValue: '<b>Probables cúmulos de buen tiempo.</b>' });
+                                    defaultValue: '<b>Probables cúmulos.</b>' });
                             }
                         );
 
