@@ -866,7 +866,9 @@
       "titleBalizas": "Balises de vent",
       "marcar_todas": "Tout sélectionner",
       "verEnTolomet": "Voir sur Tolomet",
-      "webOficial": "Voir sur le site officiel"
+      "webOficial": "Voir sur le site officiel",
+      "compartir": "Partager la balise",
+      "enlaceCopiado": "Lien copié"
     },
     "planeo": {
       "titlePlaneo": "Finesse",

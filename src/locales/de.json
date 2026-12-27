@@ -866,7 +866,9 @@
       "titleBalizas": "Windstationen",
       "marcar_todas": "Alle markieren",
       "verEnTolomet": "Auf Tolomet ansehen",
-      "webOficial": "Auf der offiziellen Website ansehen"
+      "webOficial": "Auf der offiziellen Website ansehen",
+      "compartir": "Station teilen",
+      "enlaceCopiado": "Link kopiert"
     },
     "planeo": {
       "titlePlaneo": "Gleitzahl",

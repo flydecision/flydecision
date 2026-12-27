@@ -866,7 +866,9 @@
       "titleBalizas": "Haize-balizak",
       "marcar_todas": "Guztiak markatu",
       "verEnTolomet": "Ikusi Tolomet-en",
-      "webOficial": "Ikusi web ofizialean"
+      "webOficial": "Ikusi web ofizialean",
+      "compartir": "Partekatu baliza",
+      "enlaceCopiado": "Esteka kopiatuta"
     },
     "planeo": {
       "titlePlaneo": "Planeamendu",

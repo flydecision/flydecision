@@ -866,7 +866,9 @@
       "titleBalizas": "Balizas de vento",
       "marcar_todas": "Marcar todas",
       "verEnTolomet": "Ver en Tolomet",
-      "webOficial": "Ver na web oficial"
+      "webOficial": "Ver na web oficial",
+      "compartir": "Compartir baliza",
+      "enlaceCopiado": "Ligazón copiada"
     },
     "planeo": {
       "titlePlaneo": "Planeo",
