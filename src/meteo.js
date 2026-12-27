@@ -11761,6 +11761,11 @@ document.addEventListener('i18nReady', function() {
                 await Promise.all(promesas);
             }
 
+            // 5b. Si entra por un enlace compartido de una baliza (?baliza=red-id), abrimos su popup
+            if (typeof window.abrirBalizaDesdeURL === 'function') {
+                window.abrirBalizaDesdeURL();
+            }
+
             // 6. Iluminar botón "Mapa" en la barra inferior
             const btnMap = document.getElementById('nav-map');
             if (btnMap && typeof window.activarMenuInferior === 'function') {
@@ -19959,7 +19964,9 @@ function inicializarMapaLeaflet() {
     // EXPOSICIÓN GLOBAL PARA PODER ACTUALIZAR MAPA INMEDIATAMENTE DESDE AJUSTES
     window.REDES_BALIZAS = REDES_BALIZAS;
     window.actualizarIconosBalizas = actualizarIconosBalizas;
-    window.activarCapaBalizas = activarCapaBalizas;      
+    window.activarCapaBalizas = activarCapaBalizas;
+    window.compartirBaliza = compartirBaliza;
+    window.abrirBalizaDesdeURL = abrirBalizaDesdeURL;      
     window.desactivarCapaBalizas = desactivarCapaBalizas; 
     
     // 🟡 6. PINTAR EL POPUP
@@ -20088,6 +20095,21 @@ function inicializarMapaLeaflet() {
                 onclick="if(event){event.stopPropagation(); event.preventDefault();} toggleBalizaSeguimientoDesdeMapa('${marker.redId}', '${marker.stationId}', this); return false;"
                 title="${t('seguimiento.activar_desactivar')}">
                 ${svgOjoBoton(esSegBaliza)}
+            </button>
+
+            <!-- Botón Compartir Baliza -->
+            <button class="btn-info btn-compartir-baliza"
+                style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; background: none; border: none; flex-shrink: 0; cursor: pointer;"
+                onclick="if(event){event.stopPropagation(); event.preventDefault();} compartirBaliza('${marker.redId}', '${marker.stationId}'); return false;"
+                title="${t('mapa.balizas.compartir', { defaultValue: 'Compartir baliza' })}">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#555"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="18" cy="5" r="3"></circle>
+                    <circle cx="6" cy="12" r="3"></circle>
+                    <circle cx="18" cy="19" r="3"></circle>
+                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                </svg>
             </button>
         </div>`;
         // =========================================================================
@@ -20388,6 +20410,119 @@ function inicializarMapaLeaflet() {
         if (red.intervalo) {
             clearInterval(red.intervalo);
             red.intervalo = null;
+        }
+    }
+
+    // 🟡 COMPARTIR UNA BALIZA (botón del popup) Y ABRIRLA AL ENTRAR POR ENLACE (?baliza=red-id)
+    //___________________________________________________________________________________
+
+    async function compartirBaliza(redId, stationId) {
+        const red = REDES_BALIZAS[redId];
+        const marker = red && red.marcadores[stationId];
+        if (!marker) return;
+
+        // El enlace siempre apunta a la web pública (en la app, window.location es una dirección interna)
+        const pos = marker.getLatLng();
+        const params = new URLSearchParams();
+        params.set('lat', pos.lat.toFixed(4));
+        params.set('lon', pos.lng.toFixed(4));
+        params.set('zoom', String(Math.round(map.getZoom() * 100) / 100));
+        params.set('baliza', `${redId}-${stationId}`);
+        const url = `https://flydecision.com/balizas?${params.toString()}`;
+        const titulo = `${marker.stationName} (${red.nombre})`;
+
+        // 1. App Android: menú de compartir nativo (plugin Share de Capacitor)
+        const isApp = typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform();
+        if (isApp && Capacitor.Plugins.Share) {
+            try {
+                await Capacitor.Plugins.Share.share({ title: titulo, text: titulo, url: url, dialogTitle: t('mapa.balizas.compartir', { defaultValue: 'Compartir baliza' }) });
+            } catch (e) { /* cancelado */ }
+            return;
+        }
+
+        // 2. Móvil (web): menú de compartir del sistema
+        const esTactil = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        if (esTactil && navigator.share) {
+            try {
+                await navigator.share({ title: titulo, text: titulo, url: url });
+                return;
+            } catch (e) {
+                if (e && e.name === 'AbortError') return; // cancelado por el usuario
+            }
+        }
+
+        // 3. PC (o si falla lo anterior): copiar el enlace al portapapeles
+        let copiado = false;
+        try {
+            await navigator.clipboard.writeText(url);
+            copiado = true;
+        } catch (e) {
+            const ta = document.createElement('textarea');
+            ta.value = url;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { copiado = document.execCommand('copy'); } catch (e2) {}
+            ta.remove();
+        }
+
+        GestorMensajes.mostrar({
+            tipo: 'no-modal',
+            htmlContenido: `
+                <style>.mensaje-no-modal { max-width: 340px; width: max-content; top: 23%; left: 50% !important; right: auto !important; transform: translateX(-50%) !important; border: none; padding: 10px; font-size: 20px;}</style>
+                <p style="margin:0; padding:10px;line-height:1.3;">${copiado ? '✅ ' + t('mapa.balizas.enlaceCopiado', { defaultValue: 'Enlace copiado' }) : url}</p>
+            `,
+            botones: []
+        });
+        setTimeout(() => GestorMensajes.ocultar(), copiado ? 2500 : 8000);
+    }
+
+    async function abrirBalizaDesdeURL() {
+        const params = new URLSearchParams(window.location.search);
+        const valor = params.get('baliza');
+        if (!valor) return;
+
+        // El id de la red no lleva guiones; el de la estación sí puede llevarlos
+        const corte = valor.indexOf('-');
+        const redId = corte > 0 ? valor.slice(0, corte) : '';
+        const stationId = corte > 0 ? valor.slice(corte + 1) : '';
+        const red = REDES_BALIZAS[redId];
+        if (!red) return;
+
+        // Si su red no está activa, la activamos (como hace ?q= con la capa de despegues)
+        const chkRed = document.getElementById(red.checkboxId);
+        if (!map.hasLayer(red.layerGroup) && !red.activando) {
+            if (chkRed) chkRed.checked = true;
+            localStorage.setItem(red.lsKey, true);
+            await activarCapaBalizas(redId);
+        }
+
+        // Esperamos a que estén dibujadas (puede haber otra activación en curso), máximo 15 s
+        for (let i = 0; i < 75 && !(red.dibujadas && map.hasLayer(red.layerGroup)); i++) {
+            await new Promise(r => setTimeout(r, 200));
+        }
+        if (!red.dibujadas) return;
+
+        // Por id; si no existe (id cambiado), por coordenadas dentro de esa red
+        let marker = red.marcadores[stationId];
+        if (!marker) {
+            const urlLat = parseFloat(params.get('lat'));
+            const urlLon = parseFloat(params.get('lon'));
+            if (!isNaN(urlLat) && !isNaN(urlLon)) {
+                marker = Object.values(red.marcadores).find(m => {
+                    const p = m.getLatLng();
+                    return Math.abs(p.lat - urlLat) < 0.0001 && Math.abs(p.lng - urlLon) < 0.0001;
+                });
+            }
+        }
+        if (!marker) return;
+
+        try {
+            red.layerGroup.zoomToShowLayer(marker, () => marker.openPopup());
+        } catch (e) {
+            marker.openPopup();
         }
     }
 

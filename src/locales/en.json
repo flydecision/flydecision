@@ -866,7 +866,9 @@
       "titleBalizas": "Wind beacons",
       "marcar_todas": "Select all",
       "verEnTolomet": "View on Tolomet",
-      "webOficial": "View on official website"
+      "webOficial": "View on official website",
+      "compartir": "Share beacon",
+      "enlaceCopiado": "Link copied"
     },
     "planeo": {
       "titlePlaneo": "Glide",
