@@ -1289,8 +1289,6 @@ function construirTablaMinutely15Html(respuestaObj, idDespegue, aromeGeneralObj)
         <p style="color:#888; text-align:center; margin-top:10px; line-height:1.4;">
             <span style="color:#000000; font-weight:bold;">${t('minutely15.notaModelo', { defaultValue: 'Modelo Arome 2.5 15min (nowcasting)' })}</span><br>
             ${txtAltDespegue}<br>
-            ${txtAltModelo15}<br>
-            ${textoAromeGeneral}
         </p>
     `;
 }
