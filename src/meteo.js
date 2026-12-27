@@ -408,6 +408,10 @@ aplicarReglasModoSimpleAVariables(modoSimpleInicial);
 
 // Si entra por url mapa con coordenadas y no hay configuración se marca este flag
 const paramsArranque = new URLSearchParams(window.location.search);
+// Enlace compartido de una baliza (?baliza=red-id): lo guardamos ya, porque al moverse el mapa la URL se reescribe sin él
+window.balizaEnlaceInicial = paramsArranque.has('baliza')
+    ? { baliza: paramsArranque.get('baliza'), lat: paramsArranque.get('lat'), lon: paramsArranque.get('lon') }
+    : null;
 if (paramsArranque.has('lat') && paramsArranque.has('lon')) {
     sessionStorage.setItem('METEO_ENTRO_POR_MAPA_YA_VISITADO', 'true');
 
@@ -20480,9 +20484,11 @@ function inicializarMapaLeaflet() {
     }
 
     async function abrirBalizaDesdeURL() {
-        const params = new URLSearchParams(window.location.search);
-        const valor = params.get('baliza');
-        if (!valor) return;
+        // Se lee lo guardado al arrancar: para ahora la URL ya se ha reescrito al mover el mapa
+        const enlace = window.balizaEnlaceInicial;
+        window.balizaEnlaceInicial = null; // solo una vez
+        if (!enlace || !enlace.baliza) return;
+        const valor = enlace.baliza;
 
         // El id de la red no lleva guiones; el de la estación sí puede llevarlos
         const corte = valor.indexOf('-');
@@ -20508,8 +20514,8 @@ function inicializarMapaLeaflet() {
         // Por id; si no existe (id cambiado), por coordenadas dentro de esa red
         let marker = red.marcadores[stationId];
         if (!marker) {
-            const urlLat = parseFloat(params.get('lat'));
-            const urlLon = parseFloat(params.get('lon'));
+            const urlLat = parseFloat(enlace.lat);
+            const urlLon = parseFloat(enlace.lon);
             if (!isNaN(urlLat) && !isNaN(urlLon)) {
                 marker = Object.values(red.marcadores).find(m => {
                     const p = m.getLatLng();
