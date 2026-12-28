@@ -782,7 +782,9 @@
       "mapaCalorAlpes": "🔥 Mapa de Calor Alpes",
       "mapaCalorMarruecos": "🔥 Mapa de Calor Marrocos",
       "notas": "✏️ Notas",
-      "despeguesMundo": "Descolagens Paraglidingearth"
+      "despeguesMundo": "Descolagens Paraglidingearth",
+      "puntuacionHoraria": "Pontuação horária",
+      "puntuacionHorariaTitle": "Mostra em cada descolagem um quadradinho por hora de luz do dia escolhido, com a cor da sua pontuação. A linha azul marca as horas selecionadas"
     },
     "cargandoCalorPeninsula": "⏳ A carregar Mapa de Calor Ibérico...<br><br>(309.157 descolagens registadas)",
     "cargandoCalorAlpes": "⏳ A carregar Mapa de Calor dos Alpes...<br><br>(967.477 descolagens registadas)",

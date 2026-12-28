@@ -783,7 +783,9 @@
       "mapaCalorAlpes": "🔥 Mapa de Calor Alps",
       "mapaCalorMarruecos": "🔥 Mapa de Calor Marroc",
       "notas": "✏️ Notes",
-      "despeguesMundo": "Enlairaments Paraglidingearth"
+      "despeguesMundo": "Enlairaments Paraglidingearth",
+      "puntuacionHoraria": "Puntuació horària",
+      "puntuacionHorariaTitle": "Mostra a cada enlairament un quadret per hora de llum del dia triat, amb el color de la seva puntuació. La línia blava marca les hores seleccionades"
     },
     "cargandoCalorPeninsula": "⏳ Carregant Mapa de Calor Ibèric...<br><br>(309.157 enlairaments registrats)",
     "cargandoCalorAlpes": "⏳ Carregant Mapa de Calor dels Alps...<br><br>(967.477 enlairaments registrats)",

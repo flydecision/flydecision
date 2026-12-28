@@ -783,7 +783,9 @@
       "mapaCalorAlpes": "🔥 Alpen Heatmap",
       "mapaCalorMarruecos": "🔥 Marokko Heatmap",
       "notas": "✏️ Notizen",
-      "despeguesMundo": "Paraglidingearth Startplätze"
+      "despeguesMundo": "Paraglidingearth Startplätze",
+      "puntuacionHoraria": "Stündliche Bewertung",
+      "puntuacionHorariaTitle": "Zeigt an jedem Startplatz ein kleines Quadrat pro Tageslichtstunde des gewählten Tages, in der Farbe ihrer Bewertung. Die blaue Linie markiert die ausgewählten Stunden"
     },
     "cargandoCalorPeninsula": "⏳ Lade Iberische Halbinsel Heatmap...<br><br>(309.157 Startplätze registriert)",
     "cargandoCalorAlpes": "⏳ Lade Alpen Heatmap...<br><br>(967.477 Startplätze registriert)",

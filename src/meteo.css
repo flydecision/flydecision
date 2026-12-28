@@ -3788,6 +3788,32 @@ details.config-accordion .accordion-content {
   border-top: 13px solid #007AFF; /* color del borde */
 }
 
+/* 🟩 Puntuación horaria en el mapa: nombre arriba y franja de horas debajo, dentro de la misma etiqueta */
+.label-large-despegues.con-franja-horaria {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+}
+.label-large-despegues.con-franja-horaria > .fila-nombre-despegue {
+    display: flex;
+    align-items: center;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0 !important;
+}
+.label-large-despegues.con-franja-horaria > .franja-horaria-mapa {
+    display: block;
+    box-sizing: content-box;
+    height: 10px;                 /* línea 2 px + hueco 1 px + cuadraditos 7 px */
+    margin: 3px 0 0 0 !important;
+    padding: 0 1px 1px 1px;
+    border-radius: 2px;
+    background-color: #ffffff;
+    background-origin: content-box;
+    background-repeat: no-repeat;
+    background-size: 100% 2px, 100% 7px;
+    background-position: left top, left bottom;
+}
+
 .label-large-despeguesmundo {
 	position: relative;
 	font-size: 1em;
@@ -3843,6 +3869,10 @@ details.config-accordion .accordion-content {
 .leaflet-marker-icon.custom-div-icon {
 	margin-left: -12px !important;
 	margin-top: -33px !important;	
+}
+/* 🟩 Con franja horaria la etiqueta crece 14 px (margen 3 + franja 10 + borde blanco 1): la subimos lo mismo */
+.leaflet-marker-icon.custom-div-icon.con-franja-horaria-icono {
+	margin-top: -47px !important;
 }
 
 .info-panel {

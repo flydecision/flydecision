@@ -783,7 +783,9 @@
       "mapaCalorAlpes": "🔥 Alps Heatmap",
       "mapaCalorMarruecos": "🔥 Morocco Heatmap",
       "notas": "✏️ Notes",
-      "despeguesMundo": "Paraglidingearth Takeoffs"
+      "despeguesMundo": "Paraglidingearth Takeoffs",
+      "puntuacionHoraria": "Hourly score",
+      "puntuacionHorariaTitle": "Shows on each takeoff one small square per daylight hour of the chosen day, coloured by its score. The blue line marks the selected hours"
     },
     "cargandoCalorPeninsula": "⏳ Loading Iberia Heatmap...<br><br>(309,157 takeoffs registered)",
     "cargandoCalorAlpes": "⏳ Loading Alps Heatmap...<br><br>(967,477 takeoffs registered)",

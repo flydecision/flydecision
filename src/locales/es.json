@@ -785,7 +785,9 @@
       "mapaCalorAlpes": "🔥 Mapa de calor Alpes",
       "mapaCalorMarruecos": "🔥 Mapa de calor Marruecos",
       "notas": "✏️ Notas",
-      "despeguesMundo": "Despegues Paraglidingearth"
+      "despeguesMundo": "Despegues Paraglidingearth",
+      "puntuacionHoraria": "Puntuación horaria",
+      "puntuacionHorariaTitle": "Muestra en cada despegue un cuadradito por hora de luz del día elegido, con el color de su puntuación. La línea azul marca las horas seleccionadas"
     },
     "cargandoCalorPeninsula": "⏳ Cargando mapa de calor Península Ibérica...<br><br>(309.157 despegues registrados)",
     "cargandoCalorAlpes": "⏳ Cargando mapa de calor Alpes...<br><br>(967.477 despegues registrados)",

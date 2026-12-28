@@ -783,7 +783,9 @@
       "mapaCalorAlpes": "🔥 Alpeetako Bero Mapa",
       "mapaCalorMarruecos": "🔥 Marokoko Bero Mapa",
       "notas": "✏️ Oharrak",
-      "despeguesMundo": "Paraglidingearth Aireratzeak"
+      "despeguesMundo": "Paraglidingearth Aireratzeak",
+      "puntuacionHoraria": "Orduko puntuazioa",
+      "puntuacionHorariaTitle": "Aireratze bakoitzean, aukeratutako eguneko argi-ordu bakoitzeko karratu txiki bat erakusten du, bere puntuazioaren kolorearekin. Marra urdinak hautatutako orduak markatzen ditu"
     },
     "cargandoCalorPeninsula": "⏳ Iberiar Penintsulako Bero Mapa kargatzen...<br><br>(309.157 aireratze erregistratuta)",
     "cargandoCalorAlpes": "⏳ Alpeetako Bero Mapa kargatzen...<br><br>(967.477 aireratze erregistratuta)",

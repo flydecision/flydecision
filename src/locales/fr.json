@@ -783,7 +783,9 @@
       "mapaCalorAlpes": "🔥 Carte thermique Alpes",
       "mapaCalorMarruecos": "🔥 Carte thermique Maroc",
       "notas": "✏️ Notes",
-      "despeguesMundo": "Décollages Paraglidingearth"
+      "despeguesMundo": "Décollages Paraglidingearth",
+      "puntuacionHoraria": "Note horaire",
+      "puntuacionHorariaTitle": "Affiche sur chaque décollage un petit carré par heure de jour du jour choisi, avec la couleur de sa note. La ligne bleue indique les heures sélectionnées"
     },
     "cargandoCalorPeninsula": "⏳ Chargement de la carte thermique Ibérique...<br><br>(309 157 décollages enregistrés)",
     "cargandoCalorAlpes": "⏳ Chargement de la carte thermique des Alpes...<br><br>(967 477 décollages enregistrés)",

@@ -5270,6 +5270,7 @@ function calcularPuntuacionesDespegue(despegueObj, hourlyData, hourlyEcmwf, indi
     let horasValidas = 0;
     let puntosAcumuladosXC = 0;
     let horasValidasXC = 0;
+    const notasPorHora = new Map(); // 🟩 Nota 0-10 de cada hora evaluada (índice → nota), para la franja horaria del mapa
 
     const orientaciones = despegueObj.Orientaciones_Grados
         ? despegueObj.Orientaciones_Grados.split(",").map(n => parseFloat(n.trim()))
@@ -5437,6 +5438,7 @@ function calcularPuntuacionesDespegue(despegueObj, hourlyData, hourlyEcmwf, indi
             ptsHora *= factorBaseNubeDespegue(obtenerBaseNubeHumedad(hourlyData, i, hourlyEcmwf, idxE), Number(despegueObj.Altitud) || 0);
         }
         puntosAcumulados += ptsHora;
+        notasPorHora.set(i, ptsHora / 10);
 
         // --- PUNTUACIÓN DE XC ---
         if (hourlyEcmwf && typeof chkMostrarXC !== 'undefined' && chkMostrarXC) {
@@ -5500,7 +5502,7 @@ function calcularPuntuacionesDespegue(despegueObj, hourlyData, hourlyEcmwf, indi
         notaXC = (puntosAcumuladosXC / (horasValidasXC * 100)) * 10;
     }
 
-    return { notaCondiciones, notaXC, horasValidas, horasValidasXC };
+    return { notaCondiciones, notaXC, horasValidas, horasValidasXC, notasPorHora };
 }
 // 📊 FIN CÓDIGO ESTUDIO
 
@@ -11000,8 +11002,13 @@ window.refrescarDespegueTrasAjuste = function (idDespegue) {
                     const nombreMostrar = targetMarker._despObj.Despegue || meta.despegue;
                     const actividadScore = targetMarker._despObj.Actividad || null;
 
+                    // 🟩 Puntuación horaria: rehacer también la franja del despegue
+                    const franjaHoraria = (!modoEdicionFavoritos && puntuacionHorariaMapaActiva())
+                        ? htmlFranjaPuntuacionHoraria(targetMarker._despObj, hourlyData, hourlyEcmwf, indicesHorasDiurnasDiaMapa(), indiceInicio, indiceFin)
+                        : '';
+
                     // 1. Guardamos la nueva definición del icono en memoria para cuando el clúster se redibuje
-                    targetMarker.options.icon = window.createIconDespegue(nombreMostrar, meta.actividad, meta.orientaciones, color, actividadScore);
+                    targetMarker.options.icon = window.createIconDespegue(nombreMostrar, meta.actividad, meta.orientaciones, color, actividadScore, franjaHoraria);
 
                     // 1b. Refrescar solo los clusters que contienen este marker (color según nota máxima de sus hijos)
                     if (typeof clustergroupDespegues !== 'undefined' && clustergroupDespegues.refreshClusters) {
@@ -11013,6 +11020,8 @@ window.refrescarDespegueTrasAjuste = function (idDespegue) {
                         const labelEl = targetMarker._icon.querySelector('.label-large-despegues');
                         if (labelEl) {
                             labelEl.style.backgroundColor = color || '#ffffff';
+                            const franjaEl = labelEl.querySelector('.franja-horaria-mapa');
+                            if (franjaEl && franjaHoraria) franjaEl.outerHTML = franjaHoraria;
                         }
                     }
                 }
@@ -15486,6 +15495,10 @@ function aplicarPuntuacionEnMapa(soloPuntuacion = false) {
     const idxPorId = new Map();
     despegues.forEach((d, i) => idxPorId.set(Number(d.ID), i));
 
+    // 🟩 Puntuación horaria: horas diurnas del día elegido (las mismas para todos los despegues)
+    const conFranjaHoraria = !modoEdicionFavoritos && puntuacionHorariaMapaActiva();
+    const indicesDiaFranja = conFranjaHoraria ? indicesHorasDiurnasDiaMapa() : [];
+
     markersDespegues.forEach(marker => {
         try {
             const meta = marker.metadata;
@@ -15499,6 +15512,7 @@ function aplicarPuntuacionEnMapa(soloPuntuacion = false) {
 
             let nota = null;
             let color = null;
+            let franjaHoraria = '';
 
             // ESCUDO: Si no estamos editando favoritos, calculamos la meteo normal.
             if (!modoEdicionFavoritos) {
@@ -15508,13 +15522,14 @@ function aplicarPuntuacionEnMapa(soloPuntuacion = false) {
                 const evaluacion = calcularPuntuacionesDespegue(despObj, hourlyData, hourlyEcmwf, indicesEvaluacionMapa);
                 nota = evaluacion.notaCondiciones;
                 color = colorNotaMapa(nota);
+                if (conFranjaHoraria) franjaHoraria = htmlFranjaPuntuacionHoraria(despObj, hourlyData, hourlyEcmwf, indicesDiaFranja, indiceInicio, indiceFin);
             }
 
             marker._notaMapa = (nota !== null) ? nota : -1;
             const nombreMostrar = despObj ? despObj.Despegue : meta.despegue;
 
             const actividadScore = despObj ? despObj.Actividad : null;
-            marker.setIcon(window.createIconDespegue(nombreMostrar, meta.actividad, meta.orientaciones, color, actividadScore));
+            marker.setIcon(window.createIconDespegue(nombreMostrar, meta.actividad, meta.orientaciones, color, actividadScore, franjaHoraria));
         } catch (errMarker) {
             console.warn("Aviso: No se pudo evaluar la puntuación para este despegue:", errMarker);
         }
@@ -15635,6 +15650,46 @@ const COLORES_NOTA_MAPA = [
 function colorNotaMapa(nota) {
     if (nota === null) return '#ffffff';
     return COLORES_NOTA_MAPA[Math.min(10, Math.round(nota))];
+}
+
+// 🟩 PUNTUACIÓN HORARIA EN EL MAPA: franja con un cuadradito por cada hora diurna del día elegido,
+// dentro de la etiqueta del despegue, y una línea azul encima de las horas seleccionadas en el slider.
+const LS_PUNTUACION_HORARIA_MAPA = 'METEO_CHECKBOX_PUNTUACION_HORARIA_MAPA';
+const ANCHO_HORA_FRANJA_MAPA = 8;  // 7 px de cuadradito + 1 px de separación blanca
+
+function puntuacionHorariaMapaActiva() {
+    return localStorage.getItem(LS_PUNTUACION_HORARIA_MAPA) === 'true';
+}
+
+// Índices (en horasCrudasRangoHorario) de las horas diurnas del día elegido, aunque el slider muestre también las de noche
+function indicesHorasDiurnasDiaMapa() {
+    const horas = window.horasCrudasRangoHorario || [];
+    return (window.indicesDiaActualSlider || []).filter(i => {
+        const h = horas[i];
+        if (!h) return false;
+        return !esCeldaNoche(new Date(h.endsWith('Z') ? h : h + 'Z'));
+    });
+}
+
+// Un solo elemento con dos degradados de cortes duros (línea azul + cuadraditos), para no meter un span por hora en 1.000+ despegues
+function htmlFranjaPuntuacionHoraria(despObj, hourlyData, hourlyEcmwf, indicesDia, indiceInicio, indiceFin) {
+    if (!despObj || !indicesDia || indicesDia.length === 0) return '';
+    const notas = calcularPuntuacionesDespegue(despObj, hourlyData, hourlyEcmwf, indicesDia).notasPorHora;
+    if (!notas) return '';
+
+    const cortesLinea = [];
+    const cortesCuadros = [];
+    indicesDia.forEach((i, k) => {
+        const x0 = k * ANCHO_HORA_FRANJA_MAPA;
+        const x1 = x0 + ANCHO_HORA_FRANJA_MAPA - 1;
+        const x2 = x0 + ANCHO_HORA_FRANJA_MAPA;
+        const enRango = (i >= indiceInicio && i <= indiceFin);
+        cortesLinea.push(`${enRango ? '#007AFF' : '#ffffff'} ${x0}px ${x2}px`);
+        const color = notas.has(i) ? colorNotaMapa(notas.get(i)) : '#d0d0d0'; // gris: hora sin datos
+        cortesCuadros.push(`${color} ${x0}px ${x1}px`, `#ffffff ${x1}px ${x2}px`);
+    });
+    const ancho = indicesDia.length * ANCHO_HORA_FRANJA_MAPA - 1;
+    return `<span class="franja-horaria-mapa" style="width:${ancho}px;background-image:linear-gradient(to right,${cortesLinea.join(',')}),linear-gradient(to right,${cortesCuadros.join(',')})"></span>`;
 }
 
 // 🌍 VARIABLES GLOBALES DEL MAPA
@@ -17182,7 +17237,7 @@ function inicializarMapaLeaflet() {
     }
 
     // crea icono compuesto (dot + etiqueta) usando L.divIcon
-    window.createIconDespegue = function(despegue, actividadColor, orientacionesMetadata, bgColor, actividadScore) {
+    window.createIconDespegue = function(despegue, actividadColor, orientacionesMetadata, bgColor, actividadScore, franjaHorariaHTML) {
         const orientacionHTML = createOrientationSVGMapa(orientacionesMetadata);
         
         // Unificamos: Cogemos la puntuación venga del parámetro nuevo o del antiguo
@@ -17203,11 +17258,16 @@ function inicializarMapaLeaflet() {
         const bgStyle = bgColor ? ` style="background-color:${bgColor}"` : '';
         
         //const labelHTML = `<span class='label-large-despegues'${bgStyle}>${orientacionHTML}${elementoActividad}<span class="nombre-despegue-label">${escapeHtml(despegue)}</span></span>`;
-        const labelHTML = `<span class='label-large-despegues'${bgStyle}>${orientacionHTML}<span class="nombre-despegue-label">${escapeHtml(despegue)}</span></span>`;
+        let labelHTML = `<span class='label-large-despegues'${bgStyle}>${orientacionHTML}<span class="nombre-despegue-label">${escapeHtml(despegue)}</span></span>`;
+
+        // 🟩 Puntuación horaria: nombre en una fila y franja horaria debajo, dentro de la misma etiqueta
+        if (franjaHorariaHTML) {
+            labelHTML = `<span class='label-large-despegues con-franja-horaria'${bgStyle}><span class="fila-nombre-despegue">${orientacionHTML}<span class="nombre-despegue-label">${escapeHtml(despegue)}</span></span>${franjaHorariaHTML}</span>`;
+        }
 
         return L.divIcon({
             html: labelHTML,
-            className: 'custom-div-icon',
+            className: franjaHorariaHTML ? 'custom-div-icon con-franja-horaria-icono' : 'custom-div-icon', // la franja sube la etiqueta (ver CSS) para que la punta siga en el despegue
             iconAnchor: [0, 40] 
         });
     };
@@ -18852,6 +18912,16 @@ function inicializarMapaLeaflet() {
         //retraerOpciones()
         actualizarFiltrosMapa()
     });
+
+    // 🟩 Checkbox «Puntuación horaria»: franja de horas en las etiquetas de los despegues
+    const chkPuntuacionHorariaMapa = document.getElementById('checkboxPuntuacionHorariaMapa');
+    if (chkPuntuacionHorariaMapa) {
+        chkPuntuacionHorariaMapa.checked = puntuacionHorariaMapaActiva();
+        chkPuntuacionHorariaMapa.addEventListener('change', function () {
+            localStorage.setItem(LS_PUNTUACION_HORARIA_MAPA, this.checked ? 'true' : 'false');
+            if (typeof aplicarPuntuacionEnMapa === 'function') aplicarPuntuacionEnMapa();
+        });
+    }
 
     //Checkbox para ocultar/mostrar Notas personales
     document.getElementById('checkboxNotasPersonales').addEventListener('change', function () {
