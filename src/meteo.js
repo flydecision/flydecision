@@ -15658,6 +15658,7 @@ const LS_PUNTUACION_HORARIA_MAPA = 'METEO_CHECKBOX_PUNTUACION_HORARIA_MAPA';
 const ANCHO_HORA_FRANJA_MAPA = 8;  // 7 px de cuadradito + 1 px de separación blanca
 
 function puntuacionHorariaMapaActiva() {
+    if (modoSimpleAplicado) return false; // Solo en modo avanzado (sin borrar la preferencia)
     return localStorage.getItem(LS_PUNTUACION_HORARIA_MAPA) === 'true';
 }
 
@@ -18916,7 +18917,7 @@ function inicializarMapaLeaflet() {
     // 🟩 Checkbox «Puntuación horaria»: franja de horas en las etiquetas de los despegues
     const chkPuntuacionHorariaMapa = document.getElementById('checkboxPuntuacionHorariaMapa');
     if (chkPuntuacionHorariaMapa) {
-        chkPuntuacionHorariaMapa.checked = puntuacionHorariaMapaActiva();
+        chkPuntuacionHorariaMapa.checked = localStorage.getItem(LS_PUNTUACION_HORARIA_MAPA) === 'true';
         chkPuntuacionHorariaMapa.addEventListener('change', function () {
             localStorage.setItem(LS_PUNTUACION_HORARIA_MAPA, this.checked ? 'true' : 'false');
             if (typeof aplicarPuntuacionEnMapa === 'function') aplicarPuntuacionEnMapa();

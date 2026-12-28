@@ -922,11 +922,14 @@ setTimeout(function () {
 				<icon-despegue></icon-despegue><span data-i18n="mapa.capasCheckbox.despegues">Despegues</span>
 				</label>
 			</div>
-			<div class="linea-con-bt-info" style="padding-left: 22px;" data-i18n="[title]mapa.capasCheckbox.puntuacionHorariaTitle" title="Muestra en cada despegue un cuadradito por hora de luz del día elegido, con el color de su puntuación. La línea azul marca las horas seleccionadas">
+			<div class="linea-con-bt-info solo-modo-avanzado">
 				<label for="checkboxPuntuacionHorariaMapa" class="custom-checkbox">
 				<input type="checkbox" id="checkboxPuntuacionHorariaMapa" class="custom-checkbox">
-				<span data-i18n="mapa.capasCheckbox.puntuacionHoraria">Puntuación horaria</span>
+				<span data-i18n="mapa.capasCheckbox.puntuacionHoraria">🟩 Puntuación horaria</span>
 				</label>
+				<button class="btn-info btn-inline" data-tippy-content-i18n="btn_info.tooltipPuntuacionHorariaMapa">
+					<img src="/icons/info.svg" alt="Más información" style="width: 20px; height: 20px; vertical-align: middle;">
+				</button>
 			</div>
 			<div class="linea-con-bt-info solo-modo-avanzado" title="Puntos exactos de despegue de vuelos registrados en XContest desde octubre-2006 hasta mayo-2025. Según el zoom, se agrupan y forman un 'mapa de calor' (gradiente de rojos)">
 				<label for="checkboxMapaDeCalorPeninsulaIberica" class="custom-checkbox">
