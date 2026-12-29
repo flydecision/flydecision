@@ -15891,6 +15891,10 @@ function colocarBtnVolverBajoDespegue() {
 function inicializarMapaLeaflet() {
     if (typeof MAP_API_KEYS === 'undefined') { registrarError('carga', 'config.js no cargó', 'config.js'); window.MAP_API_KEYS = {}; }
 
+    // 🕷️ Deshace la araña de los clusters al EMPEZAR cualquier zoom (rueda suave y pellizco incluidos).
+    // Sin esto, al acabar el zoom el cluster y sus markers desaparecían.
+    L.MarkerClusterGroup.include({ _unspiderfyZoomStart: function () { this._noanimationUnspiderfy(); } });
+
     // 🪂 Todos los popups del mapa (despegues, balizas, clusters, notas, AESA...) usan el ajuste mínimo
     // en vez del autoPan de Leaflet. Leaflet llama a _adjustPan al abrir el popup y cada vez que cambia su contenido.
     L.Popup.include({
